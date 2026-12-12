@@ -29,16 +29,28 @@ const { profile } = Astro.props
   const done = details?.querySelector<HTMLButtonElement>(".details-done")
 
   if (link && header && layout && details) {
+    const wide = window.matchMedia("(min-width: 1100px)")
     const setOpen = (open: boolean) => {
+      const restoreFocus = !open && details.contains(document.activeElement)
       layout.classList.toggle("is-open", open)
       header.classList.toggle("header-offset", open)
       details.classList.toggle("is-open", open)
       details.hidden = !open
-      link.setAttribute("aria-expanded", String(open))
+      if (wide.matches) link.setAttribute("aria-expanded", String(open))
+      else link.removeAttribute("aria-expanded")
       if (open) done?.focus()
+      else if (restoreFocus) link.focus({ preventScroll: true })
     }
+    // On narrow screens the name is an ordinary link to the contact card.
+    const syncLayout = () => {
+      setOpen(false)
+      if (wide.matches) link.setAttribute("aria-controls", details.id)
+      else link.removeAttribute("aria-controls")
+    }
+    syncLayout()
+    wide.addEventListener("change", syncLayout)
     link.addEventListener("click", (event) => {
-      if (!window.matchMedia("(min-width: 1100px)").matches) return
+      if (!wide.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       event.preventDefault()
       setOpen(details.hidden)
     })
